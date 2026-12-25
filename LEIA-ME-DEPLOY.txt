@@ -1,0 +1,19 @@
+THA-HITS — PACOTE PWA (GITHUB PAGES)
+====================================
+
+Como publicar no GitHub Pages (igual ao outro jogo):
+1. Crie um novo repositório no GitHub (ex: tha-hits) ou use uma pasta/branch dedicada.
+2. Envie todos os arquivos desta pasta para a raiz do repositório:
+   - index.html
+   - manifest.json
+   - sw.js
+   - icon.svg
+   - icon-192.png
+   - icon-512.png
+3. Em Settings > Pages, ative Source: Deploy from a branch (main / root).
+4. Abra o link HTTPS no Samsung Galaxy Z Flip7 ou S24 Ultra e toque em "Adicionar à tela inicial".
+
+Base de músicas:
+- O app já vem com a base padrão de 150 músicas embutida.
+- Preencha a coluna youtube_url no arquivo tha-hits-base-musicas.csv e carregue-o em "Gerenciar Base > Importar CSV / JSON" dentro do app para substituir a base padrão (salva localmente no aparelho).
+- Você pode voltar para a base padrão a qualquer momento em "Gerenciar Base > Restaurar padrão".

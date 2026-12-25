@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0B0D" />
+  <title>Tha-hits — Desafio Musical Digital</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0B0B0D',
+            carbon: '#141418',
+            charcoal: '#1D1D23',
+            enamel: '#C8102E',
+            enamelBright: '#E11738',
+            enamelDark: '#8F0A20',
+            ivory: '#F7F3E9',
+            ivoryMuted: '#C7BFB1',
+            ivoryDim: '#8C8478'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background-color: #0B0B0D;
+      color: #F7F3E9;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .enamel-glow {
+      box-shadow: 0 10px 30px -8px rgba(200, 16, 46, 0.55);
+    }
+
+    .enamel-sheen {
+      background: linear-gradient(135deg, #DC1435 0%, #C8102E 52%, #9A0B22 100%);
+    }
+
+    .card-surface {
+      background: linear-gradient(180deg, rgba(25, 25, 31, 0.96) 0%, rgba(16, 16, 20, 0.98) 100%);
+      border: 1px solid rgba(247, 243, 233, 0.11);
+    }
+
+    .ivory-card {
+      background: #F7F3E9;
+      color: #0B0B0D;
+    }
+
+    /* Hidden YouTube player (no visible player / no spoilers) */
+    #yt-hidden-host {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      width: 240px;
+      height: 180px;
+      opacity: 0.001;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: -1;
+    }
+
+    @keyframes pulseBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+
+    .eq-bar {
+      transform-origin: bottom;
+      animation: pulseBar 0.7s ease-in-out infinite;
+    }
+
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.1s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.25s; }
+  </style>
+</head>
+<body class="min-h-screen bg-obsidian text-ivory antialiased selection:bg-enamel selection:text-ivory">
+  <!-- Hidden YouTube Player Host -->
+  <div id="yt-hidden-host" aria-hidden="true">
+    <div id="yt-hidden-target"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none space-y-2"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-root" class="hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"></div>
+
+  <!-- Main App Root -->
+  <div id="app" class="max-w-xl mx-auto min-h-screen flex flex-col px-4 py-5 sm:py-7"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_SONGS_KEY = 'tha_hits_songs_db_v6';
+      const STORAGE_MATCH_KEY = 'tha_hits_match_v1';
+
+      const DEFAULT_SONGS = [{"id": 1, "musica": "Doce Mel", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=l1XUwRKC4h4"}, {"id": 2, "musica": "Quem Qué Pão", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=OrogSC5SfGo"}, {"id": 3, "musica": "Festa do Estica e Puxa", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=8EMACl035Ro"}, {"id": 4, "musica": "Ilariê", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=e3TVk1v4jng"}, {"id": 5, "musica": "Arco-Íris", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=1whps1D_blI"}, {"id": 6, "musica": "Abecedário da Xuxa", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=AX368ApXYBY"}, {"id": 7, "musica": "Tindolelê", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=OrMyaNuYLM0"}, {"id": 8, "musica": "Lua de Cristal", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=F1BQERn8e6w"}, {"id": 9, "musica": "Pinel por Você", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=dkTP63H65B0"}, {"id": 10, "musica": "O Xou da Xuxa Começou", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=MWYqCRhCs70"}, {"id": 11, "musica": "Marquei um X", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=Qto4ku2Kvdo"}, {"id": 12, "musica": "A Vida é Uma Festa", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=wJzk1wPD75o"}, {"id": 13, "musica": "Tô de Bem com a Vida", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=bzxbnNRqGvs"}, {"id": 14, "musica": "Planeta Xuxa", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=MiiRbLKvpNk"}, {"id": 15, "musica": "Cinco Patinhos", "artista": "Xuxa", "youtube_url": "https://www.youtube.com/watch?v=1zlTwy7iYZc"}, {"id": 16, "musica": "Maria Chiquinha", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=SDe8pRuMLQY"}, {"id": 17, "musica": "Vamos Construir", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=wCO2Ykdej3Q"}, {"id": 18, "musica": "Tô Ligado em Você", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=TreXfaK06r0"}, {"id": 19, "musica": "Com Você", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=t1uqqOtT3MI"}, {"id": 20, "musica": "Vai Ter Que Rebolar", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=6nAmi96Z1mk"}, {"id": 21, "musica": "Dig-Dig-Joy", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=9RcN6uMnWkc"}, {"id": 22, "musica": "Inesquecível", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=cipJveL7r6w"}, {"id": 23, "musica": "Era Uma Vez...", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=mkgkz3eC0rE"}, {"id": 24, "musica": "Vâmo Pulá!", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=W6-Mjqsnio4"}, {"id": 25, "musica": "Imortal", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=ljbYJoU3guY"}, {"id": 26, "musica": "A Lenda", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=IUXwjFmUUxU"}, {"id": 27, "musica": "Quando Você Passa (Turu Turu)", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=1Ornig3pdMU"}, {"id": 28, "musica": "Love Never Fails", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=tlOkOlaeMsw"}, {"id": 29, "musica": "Desperdiçou", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=iZhAAmzdrdM"}, {"id": 30, "musica": "Estranho Jeito de Amar", "artista": "Sandy & Junior", "youtube_url": "https://www.youtube.com/watch?v=ERB6U-_s6do"}, {"id": 31, "musica": "Me Abraça", "artista": "Banda Eva (Ivete Sangalo)", "youtube_url": "https://www.youtube.com/watch?v=FCpOjb4REgg"}, {"id": 32, "musica": "Beleza Rara", "artista": "Banda Eva (Ivete Sangalo)", "youtube_url": "https://www.youtube.com/watch?v=YU2duwBxvKg"}, {"id": 33, "musica": "Eva", "artista": "Banda Eva (Ivete Sangalo)", "youtube_url": "https://www.youtube.com/watch?v=l86drhSgUEU"}, {"id": 34, "musica": "Arerê", "artista": "Banda Eva (Ivete Sangalo)", "youtube_url": "https://www.youtube.com/watch?v=lEJ9E6EsRiE"}, {"id": 35, "musica": "Se Eu Não Te Amasse Tanto Assim", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=BRVcm896Pkk"}, {"id": 36, "musica": "Pererê", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=sUZw--SiOOc"}, {"id": 37, "musica": "A Lua Q Eu T Dei", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=FHtyLsxa1is"}, {"id": 38, "musica": "Festa", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=h2xU3E6kePw"}, {"id": 39, "musica": "Sorte Grande", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=FlXBVqj4MJw"}, {"id": 40, "musica": "Flor do Reggae", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=hrkzTuOPNEM"}, {"id": 41, "musica": "Abalou", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=u-rcC0tonuE"}, {"id": 42, "musica": "Quando a Chuva Passar", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=OZI1hC5A_2M"}, {"id": 43, "musica": "Berimbau Metalizado", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=rKxKACjdxwU"}, {"id": 44, "musica": "Cadê Dalila?", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=89B8lQG7YeE"}, {"id": 45, "musica": "Acelera Aê (Noite do Bem)", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=t9acOpAf9EU"}, {"id": 46, "musica": "Tempo de Alegria", "artista": "Ivete Sangalo", "youtube_url": "https://www.youtube.com/watch?v=Kz-CANmbgso"}, {"id": 47, "musica": "Auê", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=hIAA2PEZ4L0"}, {"id": 48, "musica": "Canto ao Pescador", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=sUdXcX6kYr4"}, {"id": 49, "musica": "Doce Obsessão", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=A0NgVmygD6M"}, {"id": 50, "musica": "Lero-Lero", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=rM-6NB2_YBU"}, {"id": 51, "musica": "Vai Sacudir, Vai Abalar", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=bEjaM9GbI6s"}, {"id": 52, "musica": "Quixabeira", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=am7jN2ANq_c"}, {"id": 53, "musica": "Ficar com Você", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=4ChoFk43Wnk"}, {"id": 54, "musica": "Pense em Mim", "artista": "Cheiro de Amor", "youtube_url": "https://www.youtube.com/watch?v=JrtGY1p8DEs"}, {"id": 55, "musica": "Coração", "artista": "Rapazolla (Tomate)", "youtube_url": "https://www.youtube.com/watch?v=zuJJdf1Ebow"}, {"id": 56, "musica": "Aqui É o Seu Lugar", "artista": "Rapazolla (Tomate)", "youtube_url": "https://www.youtube.com/watch?v=gK5eqrfF6Pg"}, {"id": 57, "musica": "Te Espero no Farol", "artista": "Tomate", "youtube_url": "https://www.youtube.com/watch?v=rNZSmp6PDro"}, {"id": 58, "musica": "Parará", "artista": "Tomate", "youtube_url": "https://www.youtube.com/watch?v=ytRM2NSklCg"}, {"id": 59, "musica": "A Gente Se Vê Depois da Chuva", "artista": "Tomate", "youtube_url": "https://www.youtube.com/watch?v=4HneOw4pXvc"}, {"id": 60, "musica": "Eu Te Amo Porra", "artista": "Tomate", "youtube_url": "https://www.youtube.com/watch?v=NpXH2xMK-WI"}, {"id": 61, "musica": "La solitudine", "artista": "Laura Pausini", "youtube_url": "https://www.youtube.com/watch?v=JaglX6XQTLo"}, {"id": 62, "musica": "Non c'é", "artista": "Laura Pausini", "youtube_url": "https://www.youtube.com/watch?v=XZa4wanmUKU"}, {"id": 63, "musica": "Pecado Capital", "artista": "Paulinho da Viola", "youtube_url": "https://www.youtube.com/watch?v=hGIv3B6IrdY"}, {"id": 64, "musica": "Ben", "artista": "Michael Jackson", "youtube_url": "https://www.youtube.com/watch?v=dvSTw04dpoo"}, {"id": 65, "musica": "Dancin' Days", "artista": "As Frenéticas", "youtube_url": "https://www.youtube.com/watch?v=BZtDGUdfhNQ"}, {"id": 66, "musica": "Amanhã", "artista": "Guilherme Arantes", "youtube_url": "https://www.youtube.com/watch?v=x13898Bh6zk"}, {"id": 67, "musica": "Pai", "artista": "Fábio Jr.", "youtube_url": "https://www.youtube.com/watch?v=as2ybd4DjVw"}, {"id": 68, "musica": "Menino do Rio", "artista": "Baby Consuelo", "youtube_url": "https://www.youtube.com/watch?v=a6HgNG8Llvc"}, {"id": 69, "musica": "Lança Perfume", "artista": "Rita Lee", "youtube_url": "https://www.youtube.com/watch?v=zFIqVUrh3zw"}, {"id": 70, "musica": "Dona", "artista": "Roupa Nova", "youtube_url": "https://www.youtube.com/watch?v=NCIvXUghMXc"}, {"id": 71, "musica": "De Volta pro Aconchego", "artista": "Elba Ramalho", "youtube_url": "https://www.youtube.com/watch?v=qaGWCQJRLGo"}, {"id": 72, "musica": "O Amor e o Poder", "artista": "Rosana", "youtube_url": "https://www.youtube.com/watch?v=wCdq87KzjeA"}, {"id": 73, "musica": "Sassaricando", "artista": "Rita Lee", "youtube_url": "https://www.youtube.com/watch?v=MHG2WhHfUvk"}, {"id": 74, "musica": "Brasil", "artista": "Gal Costa", "youtube_url": "https://www.youtube.com/watch?v=efrY54l4psE"}, {"id": 75, "musica": "Faz Parte do Meu Show", "artista": "Cazuza", "youtube_url": "https://www.youtube.com/watch?v=nonJx3Q0ZNo"}, {"id": 76, "musica": "Tieta", "artista": "Luiz Caldas", "youtube_url": "https://www.youtube.com/watch?v=w5xf210WQO8"}, {"id": 77, "musica": "Meia Lua Inteira", "artista": "Caetano Veloso", "youtube_url": "https://www.youtube.com/watch?v=4UpobzQ-U4c"}, {"id": 78, "musica": "Aguenta Coração", "artista": "José Augusto", "youtube_url": "https://www.youtube.com/watch?v=Or0Fket17AY"}, {"id": 79, "musica": "Me Chama Que Eu Vou", "artista": "Sidney Magal", "youtube_url": "https://www.youtube.com/watch?v=8vWeuVE2IHU"}, {"id": 80, "musica": "Noite Preta", "artista": "Vange Leonel", "youtube_url": "https://www.youtube.com/watch?v=mH6Slz0c6pg"}, {"id": 81, "musica": "Sexy Yemanjá", "artista": "Pepeu Gomes", "youtube_url": "https://www.youtube.com/watch?v=JQ4fuYnTiI0"}, {"id": 82, "musica": "A Viagem", "artista": "Roupa Nova", "youtube_url": "https://www.youtube.com/watch?v=4gtf8TxVd7g"}, {"id": 83, "musica": "Assim Caminha a Humanidade", "artista": "Lulu Santos", "youtube_url": "https://www.youtube.com/watch?v=NA4sm_oKIBA"}, {"id": 84, "musica": "Admirável Gado Novo", "artista": "Zé Ramalho", "youtube_url": "https://www.youtube.com/watch?v=t_sUkOXO4zU"}, {"id": 85, "musica": "Palpite", "artista": "Vanessa Rangel", "youtube_url": "https://www.youtube.com/watch?v=-J0CMgqu_5o"}, {"id": 86, "musica": "Falando de Amor", "artista": "MPB4 & Quarteto em Cy", "youtube_url": "https://www.youtube.com/watch?v=HJfhV24h9ls"}, {"id": 87, "musica": "Meu Bem Querer", "artista": "Djavan", "youtube_url": "https://www.youtube.com/watch?v=XGugJoDjeLg"}, {"id": 88, "musica": "Tormento d'Amore", "artista": "Agnaldo Rayol & Charlotte Church", "youtube_url": "https://www.youtube.com/watch?v=I8MeCf5DDCU"}, {"id": 89, "musica": "Sozinho", "artista": "Caetano Veloso", "youtube_url": "https://www.youtube.com/watch?v=e7utABB3V_A"}, {"id": 90, "musica": "Jura", "artista": "Zeca Pagodinho", "youtube_url": "https://www.youtube.com/watch?v=zhOWCIZoPpM"}, {"id": 91, "musica": "Love by Grace", "artista": "Lara Fabian", "youtube_url": "https://www.youtube.com/watch?v=je4X0N86sMc"}, {"id": 92, "musica": "A Miragem", "artista": "Marcus Viana", "youtube_url": "https://www.youtube.com/watch?v=wCDC4ra-aZk"}, {"id": 93, "musica": "Velha Infância", "artista": "Tribalistas", "youtube_url": "https://www.youtube.com/watch?v=zwqrmEMB0wc"}, {"id": 94, "musica": "Além do Arco-Íris", "artista": "Luiza Possi", "youtube_url": "https://www.youtube.com/watch?v=M1JsHzZLL7A"}, {"id": 95, "musica": "Encontros e Despedidas", "artista": "Maria Rita", "youtube_url": "https://www.youtube.com/watch?v=wbS8uhWEtIg"}, {"id": 96, "musica": "Da Cor do Pecado", "artista": "Luciana Mello", "youtube_url": "https://www.youtube.com/watch?v=bon9lkIAsLQ"}, {"id": 97, "musica": "Alma Gêmea", "artista": "Fábio Jr.", "youtube_url": "https://www.youtube.com/watch?v=fGuLjesWeT4"}, {"id": 98, "musica": "Amado", "artista": "Vanessa da Mata", "youtube_url": "https://www.youtube.com/watch?v=aTHzPhaiw6Q"}, {"id": 99, "musica": "Você Não Vale Nada", "artista": "Calcinha Preta", "youtube_url": "https://www.youtube.com/watch?v=kWkQuKmPG7M"}, {"id": 100, "musica": "Fina Estampa", "artista": "Caetano Veloso", "youtube_url": "https://www.youtube.com/watch?v=StY8uZyXh70"}, {"id": 101, "musica": "Vem Dançar com Tudo", "artista": "Robson Moura & Lino Krizz", "youtube_url": "https://www.youtube.com/watch?v=NW8UlJKES0c"}, {"id": 102, "musica": "Ex Mai Love", "artista": "Gaby Amarantos", "youtube_url": "https://www.youtube.com/watch?v=s-5RfIXRIto"}, {"id": 103, "musica": "Piradinha", "artista": "Gabriel Valim", "youtube_url": "https://www.youtube.com/watch?v=5YJU-_Wh8YQ"}, {"id": 104, "musica": "Totalmente Demais", "artista": "Anitta", "youtube_url": "https://www.youtube.com/watch?v=NSXGETMzPUY"}, {"id": 105, "musica": "O Sanfoneiro Só Tocava Isso", "artista": "Suricato", "youtube_url": "https://www.youtube.com/watch?v=Uw_A3HENOyk"}, {"id": 106, "musica": "Imagine", "artista": "John Lennon", "youtube_url": "https://www.youtube.com/watch?v=rAn-AWXtHv0"}, {"id": 107, "musica": "Rocket Man", "artista": "Elton John", "youtube_url": "https://www.youtube.com/watch?v=GuyGoiQkWAo"}, {"id": 108, "musica": "Bohemian Rhapsody", "artista": "Queen", "youtube_url": "https://www.youtube.com/watch?v=fJ9rUzIMcZQ"}, {"id": 109, "musica": "Dancing Queen", "artista": "ABBA", "youtube_url": "https://www.youtube.com/watch?v=-sVB91NTa4A"}, {"id": 110, "musica": "Hotel California", "artista": "Eagles", "youtube_url": "https://www.youtube.com/watch?v=dLl4PZtxia8"}, {"id": 111, "musica": "Stayin' Alive", "artista": "Bee Gees", "youtube_url": "https://www.youtube.com/watch?v=GbsFCYEJGZ0"}, {"id": 112, "musica": "I Will Survive", "artista": "Gloria Gaynor", "youtube_url": "https://www.youtube.com/watch?v=RUQRsw3C-vg"}, {"id": 113, "musica": "Y.M.C.A.", "artista": "Village People", "youtube_url": "https://www.youtube.com/watch?v=CS9OO0S5w2k"}, {"id": 114, "musica": "Another Brick in the Wall (Part 2)", "artista": "Pink Floyd", "youtube_url": "https://www.youtube.com/watch?v=HrxX9TBj2zY"}, {"id": 115, "musica": "Billie Jean", "artista": "Michael Jackson", "youtube_url": "https://www.youtube.com/watch?v=Kr4EQDVETuA"}, {"id": 116, "musica": "Thriller", "artista": "Michael Jackson", "youtube_url": "https://www.youtube.com/watch?v=sO4vI8P88NM"}, {"id": 117, "musica": "Girls Just Want to Have Fun", "artista": "Cyndi Lauper", "youtube_url": "https://www.youtube.com/watch?v=jRr5EasAq84"}, {"id": 118, "musica": "Like a Virgin", "artista": "Madonna", "youtube_url": "https://www.youtube.com/watch?v=K6xDdmuI0Oo"}, {"id": 119, "musica": "Take on Me", "artista": "a-ha", "youtube_url": "https://www.youtube.com/watch?v=MIgK3zOk0zg"}, {"id": 120, "musica": "Everybody Wants to Rule the World", "artista": "Tears for Fears", "youtube_url": "https://www.youtube.com/watch?v=i851svNezFw"}, {"id": 121, "musica": "Livin' on a Prayer", "artista": "Bon Jovi", "youtube_url": "https://www.youtube.com/watch?v=lDK9QqIzhwk"}, {"id": 122, "musica": "I Wanna Dance with Somebody", "artista": "Whitney Houston", "youtube_url": "https://www.youtube.com/watch?v=id2-K3daNRQ"}, {"id": 123, "musica": "Sweet Child o' Mine", "artista": "Guns N' Roses", "youtube_url": "https://www.youtube.com/watch?v=1w7OgIMMRc4"}, {"id": 124, "musica": "Another Day in Paradise", "artista": "Phil Collins", "youtube_url": "https://www.youtube.com/watch?v=Qt2mbGP6vFI"}, {"id": 125, "musica": "It Must Have Been Love", "artista": "Roxette", "youtube_url": "https://www.youtube.com/watch?v=k2C5TjS2sh4"}, {"id": 126, "musica": "Smells Like Teen Spirit", "artista": "Nirvana", "youtube_url": "https://www.youtube.com/watch?v=hTWKbfoikeg"}, {"id": 127, "musica": "I Will Always Love You", "artista": "Whitney Houston", "youtube_url": "https://www.youtube.com/watch?v=tP0zj220CbQ"}, {"id": 128, "musica": "Hero", "artista": "Mariah Carey", "youtube_url": "https://www.youtube.com/watch?v=fDb0tKHcZhg"}, {"id": 129, "musica": "Wonderwall", "artista": "Oasis", "youtube_url": "https://www.youtube.com/watch?v=FVdjZYfDuLE"}, {"id": 130, "musica": "Wannabe", "artista": "Spice Girls", "youtube_url": "https://www.youtube.com/watch?v=gJLIiF15wjQ"}, {"id": 131, "musica": "My Heart Will Go On", "artista": "Celine Dion", "youtube_url": "https://www.youtube.com/watch?v=mNsm2P0l_7Y"}, {"id": 132, "musica": "Man! I Feel Like a Woman!", "artista": "Shania Twain", "youtube_url": "https://www.youtube.com/watch?v=o9OUSh_ADJ0"}, {"id": 133, "musica": "...Baby One More Time", "artista": "Britney Spears", "youtube_url": "https://www.youtube.com/watch?v=fEfvTTJNeAY"}, {"id": 134, "musica": "I Want It That Way", "artista": "Backstreet Boys", "youtube_url": "https://www.youtube.com/watch?v=z6Wq59qrdB0"}, {"id": 135, "musica": "Yellow", "artista": "Coldplay", "youtube_url": "https://www.youtube.com/watch?v=yKNxeF4KMsY"}, {"id": 136, "musica": "Can't Get You Out of My Head", "artista": "Kylie Minogue", "youtube_url": "https://www.youtube.com/watch?v=c18441Eh_WE"}, {"id": 137, "musica": "Complicated", "artista": "Avril Lavigne", "youtube_url": "https://www.youtube.com/watch?v=ncVkvOuil2Y"}, {"id": 138, "musica": "Crazy in Love", "artista": "Beyoncé", "youtube_url": "https://www.youtube.com/watch?v=0NQd3MlX4kQ"}, {"id": 139, "musica": "Yeah!", "artista": "Usher", "youtube_url": "https://www.youtube.com/watch?v=GxBSyx85Kp8"}, {"id": 140, "musica": "Hips Don't Lie", "artista": "Shakira", "youtube_url": "https://www.youtube.com/watch?v=DUT5rEU6pqM"}, {"id": 141, "musica": "Rehab", "artista": "Amy Winehouse", "youtube_url": "https://www.youtube.com/watch?v=KUmZp8pR1uc"}, {"id": 142, "musica": "Umbrella", "artista": "Rihanna", "youtube_url": "https://www.youtube.com/watch?v=xXD5tltX9Pg"}, {"id": 143, "musica": "Bad Romance", "artista": "Lady Gaga", "youtube_url": "https://www.youtube.com/watch?v=J2kPH11Z4cM"}, {"id": 144, "musica": "Rolling in the Deep", "artista": "Adele", "youtube_url": "https://www.youtube.com/watch?v=WMg4GaJd3Fw"}, {"id": 145, "musica": "Firework", "artista": "Katy Perry", "youtube_url": "https://www.youtube.com/watch?v=QGJuMBdaqIw"}, {"id": 146, "musica": "Happy", "artista": "Pharrell Williams", "youtube_url": "https://www.youtube.com/watch?v=ZbZSe6N_BXs"}, {"id": 147, "musica": "Uptown Funk", "artista": "Mark Ronson & Bruno Mars", "youtube_url": "https://www.youtube.com/watch?v=7Ya2U8XN_Zw"}, {"id": 148, "musica": "Shape of You", "artista": "Ed Sheeran", "youtube_url": "https://www.youtube.com/watch?v=_dK2tDK9grQ"}, {"id": 149, "musica": "Despacito", "artista": "Luis Fonsi & Daddy Yankee", "youtube_url": "https://www.youtube.com/watch?v=2bHBUs-k3ac"}, {"id": 150, "musica": "Shallow", "artista": "Lady Gaga & Bradley Cooper", "youtube_url": "https://www.youtube.com/watch?v=bo_efYhYU2A"}];
+
+      // ---------------------------------------------------------
+      // STATE
+      // ---------------------------------------------------------
+      let songsDb = loadSongsDb();
+      let match = loadMatch();
+      let setupDraft = {
+        players: ['Jogador 1', 'Jogador 2'],
+        durationSeconds: 3,
+        customDuration: 2,
+        useCustomDuration: false,
+        onlyWithYoutube: true
+      };
+      let screen = match && match.status === 'active' ? 'game' : (match && match.status === 'finished' ? 'finished' : 'setup');
+      let showHistory = false;
+      let dbSearchQuery = '';
+
+      // Hidden YouTube Player + Web Audio Test Synth State
+      let ytApiLoading = false;
+      let ytApiReady = false;
+      let ytPlayer = null;
+      let ytLoadedVideoId = null;
+      let ytPlayerReady = false;
+      let ytClipPlaying = false;
+      let ytPendingRandomSeek = false;
+      let ytClipStartMs = 0;
+      let ytClipElapsedMs = 0;
+      let ytClipRafId = null;
+      let ytSeekWaitRafId = null;
+      let ytErrorMsg = null;
+      let testAudioCtx = null;
+      let testAudioTimerId = null;
+
+      // ---------------------------------------------------------
+      // STORAGE HELPERS (try/catch safe)
+      // ---------------------------------------------------------
+      function loadSongsDb() {
+        try {
+          const raw = localStorage.getItem(STORAGE_SONGS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (e) {}
+        return DEFAULT_SONGS.map(s => ({ ...s }));
+      }
+
+      function saveSongsDb() {
+        try {
+          localStorage.setItem(STORAGE_SONGS_KEY, JSON.stringify(songsDb));
+        } catch (e) {}
+      }
+
+      function loadMatch() {
+        try {
+          const raw = localStorage.getItem(STORAGE_MATCH_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+
+      function saveMatch() {
+        try {
+          if (match) localStorage.setItem(STORAGE_MATCH_KEY, JSON.stringify(match));
+          else localStorage.removeItem(STORAGE_MATCH_KEY);
+        } catch (e) {}
+      }
+
+      // ---------------------------------------------------------
+      // UTILITIES
+      // ---------------------------------------------------------
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function extractYouTubeId(url) {
+        if (!url) return null;
+        const clean = String(url).trim();
+        const patterns = [
+          /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|music\.youtube\.com\/watch\?v=)([A-Za-z0-9_-]{11})/,
+          /^([A-Za-z0-9_-]{11})$/
+        ];
+        for (const p of patterns) {
+          const m = clean.match(p);
+          if (m) return m[1];
+        }
+        return null;
+      }
+
+      function countSongsWithYoutube() {
+        return songsDb.filter(s => Boolean(extractYouTubeId(s.youtube_url))).length;
+      }
+
+      function showToast(msg, tone = 'info') {
+        const host = document.getElementById('toast-container');
+        if (!host) return;
+        const palette = {
+          info: 'bg-charcoal border-ivory/20 text-ivory',
+          success: 'bg-enamel border-ivory/30 text-ivory',
+          warn: 'bg-charcoal border-enamel text-ivory',
+          error: 'bg-enamelDark border-enamelBright text-ivory'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-2xl text-xs sm:text-sm font-semibold text-center transition-all ${palette[tone] || palette.info}`;
+        el.textContent = msg;
+        host.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-6px)';
+          setTimeout(() => el.remove(), 220);
+        }, 3200);
+      }
+
+      function formatSigned(n) {
+        if (n > 0) return `+${n}`;
+        return String(n);
+      }
+
+      function pickRandomStartSeconds(duration, clipSeconds, avoidSec = null) {
+        const dur = Math.floor(Number(duration) || 0);
+        const clip = Math.max(1, Math.ceil(Number(clipSeconds) || 1));
+        if (dur <= clip + 2) return 0;
+        let minStart = dur >= 60 ? Math.max(12, Math.floor(dur * 0.15)) : Math.floor(dur * 0.12);
+        let maxStart = dur >= 60 ? Math.min(dur - clip - 15, Math.floor(dur * 0.80)) : Math.floor(dur - clip - 3);
+        if (maxStart <= minStart) {
+          minStart = Math.min(3, Math.max(0, dur - clip - 1));
+          maxStart = Math.max(minStart, dur - clip - 1);
+        }
+        let chosen = Math.floor(minStart + Math.random() * (maxStart - minStart + 1));
+        if (avoidSec !== null && maxStart - minStart >= 10) {
+          for (let tries = 0; tries < 5 && Math.abs(chosen - avoidSec) < 8; tries++) {
+            chosen = Math.floor(minStart + Math.random() * (maxStart - minStart + 1));
+          }
+        }
+        return chosen;
+      }
+
+      // ---------------------------------------------------------
+      // HIDDEN YOUTUBE PLAYER ENGINE (NO VISIBLE PLAYER)
+      // ---------------------------------------------------------
+      function ensureYouTubeApi(cb) {
+        if (window.YT && window.YT.Player) {
+          ytApiReady = true;
+          cb();
+          return;
+        }
+        const prev = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          ytApiReady = true;
+          ytApiLoading = false;
+          if (typeof prev === 'function') prev();
+          cb();
+        };
+        if (!ytApiLoading) {
+          ytApiLoading = true;
+          const s = document.createElement('script');
+          s.src = 'https://www.youtube.com/iframe_api';
+          s.async = true;
+          s.onerror = () => {
+            ytApiLoading = false;
+            ytErrorMsg = 'Não foi possível conectar ao YouTube. Verifique sua internet.';
+            render();
+          };
+          document.head.appendChild(s);
+        }
+      }
+
+      function stopAllAudio() {
+        if (ytClipRafId) { cancelAnimationFrame(ytClipRafId); ytClipRafId = null; }
+        if (ytSeekWaitRafId) { cancelAnimationFrame(ytSeekWaitRafId); ytSeekWaitRafId = null; }
+        if (testAudioTimerId) { clearTimeout(testAudioTimerId); testAudioTimerId = null; }
+        ytClipPlaying = false;
+        ytPendingRandomSeek = false;
+        try { if (ytPlayer && typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo(); } catch (e) {}
+        try { if (testAudioCtx && testAudioCtx.state === 'running') testAudioCtx.suspend(); } catch (e) {}
+      }
+
+      function destroyHiddenPlayer() {
+        stopAllAudio();
+        if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+          try { ytPlayer.destroy(); } catch (e) {}
+        }
+        ytPlayer = null;
+        ytLoadedVideoId = null;
+        ytPlayerReady = false;
+      }
+
+      function prepareHiddenYouTubeForCurrentSong() {
+        if (!match || !match.currentTurn) return;
+        const song = match.currentTurn.song;
+        const vid = extractYouTubeId(song ? song.youtube_url : '');
+        ytErrorMsg = null;
+        ytClipElapsedMs = 0;
+
+        if (!vid) {
+          destroyHiddenPlayer();
+          return;
+        }
+        if (ytLoadedVideoId === vid && ytPlayer && ytPlayerReady) {
+          return;
+        }
+
+        ensureYouTubeApi(() => {
+          const host = document.getElementById('yt-hidden-host');
+          if (!host) return;
+          destroyHiddenPlayer();
+          host.innerHTML = '<div id="yt-hidden-target"></div>';
+          ytLoadedVideoId = vid;
+
+          try {
+            ytPlayer = new window.YT.Player('yt-hidden-target', {
+              height: '180',
+              width: '240',
+              videoId: vid,
+              playerVars: {
+                autoplay: 0,
+                controls: 0,
+                rel: 0,
+                playsinline: 1,
+                origin: window.location.origin && window.location.origin !== 'null' ? window.location.origin : undefined
+              },
+              events: {
+                onReady: () => {
+                  ytPlayerReady = true;
+                  if (match && match.currentTurn) {
+                    try {
+                      const dur = typeof ytPlayer.getDuration === 'function' ? Number(ytPlayer.getDuration()) || 0 : 0;
+                      if (dur > 0) {
+                        match.currentTurn.videoDuration = dur;
+                        if (match.currentTurn.randomStartSec === null || match.currentTurn.randomStartSec === undefined) {
+                          match.currentTurn.randomStartSec = pickRandomStartSeconds(dur, match.durationSeconds);
+                        }
+                        saveMatch();
+                      }
+                    } catch (e) {}
+                  }
+                  render();
+                },
+                onStateChange: onHiddenYtStateChange,
+                onError: (ev) => {
+                  stopAllAudio();
+                  const code = ev ? ev.data : 0;
+                  ytErrorMsg = (code === 101 || code === 150)
+                    ? 'Este vídeo do YouTube bloqueia reprodução incorporada. Você pode trocar o link na Base ou sortear outra música.'
+                    : 'Não foi possível carregar o áudio deste vídeo no YouTube.';
+                  render();
+                }
+              }
+            });
+          } catch (e) {
+            ytErrorMsg = 'Erro ao iniciar o reprodutor oculto do YouTube.';
+            render();
+          }
+        });
+      }
+
+      function beginClipTimer(targetMs) {
+        if (!match || !match.currentTurn || ytClipPlaying) return;
+        try { if (ytPlayer && ytPlayer.isMuted && ytPlayer.isMuted()) ytPlayer.unMute(); } catch (e) {}
+        ytClipPlaying = true;
+        ytClipStartMs = performance.now();
+        match.currentTurn.hasPlayed = true;
+        saveMatch();
+        render();
+
+        const tick = () => {
+          if (!ytClipPlaying) return;
+          ytClipElapsedMs = performance.now() - ytClipStartMs;
+          const bar = document.getElementById('clip-progress-bar');
+          const txt = document.getElementById('clip-progress-text');
+          if (bar) bar.style.width = `${Math.min(100, (ytClipElapsedMs / targetMs) * 100)}%`;
+          if (txt) txt.textContent = `${(Math.min(ytClipElapsedMs, targetMs) / 1000).toFixed(1)}s / ${match.durationSeconds}s`;
+
+          if (ytClipElapsedMs >= targetMs) {
+            stopAllAudio();
+            ytClipElapsedMs = targetMs;
+            render();
+            return;
+          }
+          ytClipRafId = requestAnimationFrame(tick);
+        };
+        ytClipRafId = requestAnimationFrame(tick);
+      }
+
+      function onHiddenYtStateChange(ev) {
+        if (!match || !match.currentTurn) return;
+        const YTState = window.YT ? window.YT.PlayerState : {};
+        const state = ev.data;
+        const targetMs = Math.max(250, Math.round(match.durationSeconds * 1000));
+
+        if (state === YTState.PLAYING) {
+          if (ytPendingRandomSeek) {
+            const dur = typeof ytPlayer.getDuration === 'function' ? Number(ytPlayer.getDuration()) || 0 : 0;
+            const targetSec = pickRandomStartSeconds(dur > 0 ? dur : 180, match.durationSeconds);
+            match.currentTurn.videoDuration = dur;
+            match.currentTurn.randomStartSec = targetSec;
+            ytPendingRandomSeek = false;
+            saveMatch();
+            try { ytPlayer.seekTo(targetSec, true); } catch (e) {}
+
+            const waitStart = performance.now();
+            const waitSeek = () => {
+              if (ytClipPlaying || !ytPlayer) return;
+              const cur = typeof ytPlayer.getCurrentTime === 'function' ? Number(ytPlayer.getCurrentTime()) || 0 : targetSec;
+              const pState = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : YTState.PLAYING;
+              if (pState === YTState.BUFFERING) {
+                ytSeekWaitRafId = requestAnimationFrame(waitSeek);
+                return;
+              }
+              if (Math.abs(cur - targetSec) <= 3 || (performance.now() - waitStart) > 700) {
+                ytSeekWaitRafId = null;
+                beginClipTimer(targetMs);
+                return;
+              }
+              ytSeekWaitRafId = requestAnimationFrame(waitSeek);
+            };
+            ytSeekWaitRafId = requestAnimationFrame(waitSeek);
+            return;
+          }
+
+          if (!ytClipPlaying && !ytSeekWaitRafId && match.currentTurn.phase === 'listening') {
+            beginClipTimer(targetMs);
+          }
+        } else if (state === YTState.BUFFERING && ytClipPlaying) {
+          stopAllAudio();
+          ytClipElapsedMs = 0;
+          showToast('Áudio travou no carregamento. Toque novamente para ouvir sem penalidade.', 'warn');
+          render();
+        } else if (state === YTState.ENDED && ytClipPlaying) {
+          stopAllAudio();
+          render();
+        }
+      }
+
+      function playCurrentClip() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'listening') return;
+        const turn = match.currentTurn;
+        const vid = extractYouTubeId(turn.song ? turn.song.youtube_url : '');
+        ytErrorMsg = null;
+
+        if (!vid) {
+          playTestSynthSnippet();
+          return;
+        }
+
+        if (!ytPlayer || !ytPlayerReady || ytLoadedVideoId !== vid) {
+          prepareHiddenYouTubeForCurrentSong();
+          showToast('Preparando áudio oculto do YouTube... toque novamente em 1 segundo.', 'info');
+          return;
+        }
+
+        stopAllAudio();
+        ytClipElapsedMs = 0;
+        try {
+          const liveDur = typeof ytPlayer.getDuration === 'function' ? Number(ytPlayer.getDuration()) || 0 : 0;
+          if (liveDur > 0) turn.videoDuration = liveDur;
+          if ((turn.randomStartSec === null || turn.randomStartSec === undefined) && turn.videoDuration > 0) {
+            turn.randomStartSec = pickRandomStartSeconds(turn.videoDuration, match.durationSeconds);
+            saveMatch();
+          }
+
+          if (turn.randomStartSec !== null && turn.randomStartSec !== undefined) {
+            ytPendingRandomSeek = false;
+            try { if (ytPlayer.isMuted && ytPlayer.isMuted()) ytPlayer.unMute(); } catch (e) {}
+            ytPlayer.seekTo(turn.randomStartSec, true);
+            ytPlayer.playVideo();
+          } else {
+            ytPendingRandomSeek = true;
+            try { if (ytPlayer.mute) ytPlayer.mute(); } catch (e) {}
+            ytPlayer.playVideo();
+          }
+        } catch (e) {
+          ytErrorMsg = 'Não foi possível reproduzir este vídeo.';
+          render();
+        }
+      }
+
+      function playTestSynthSnippet() {
+        if (!match || !match.currentTurn) return;
+        stopAllAudio();
+        const targetMs = Math.max(250, Math.round(match.durationSeconds * 1000));
+        try {
+          const AudioContextCls = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextCls) {
+            if (!testAudioCtx) testAudioCtx = new AudioContextCls();
+            if (testAudioCtx.state === 'suspended') testAudioCtx.resume();
+            const now = testAudioCtx.currentTime;
+            const freqs = [261.63, 329.63, 392.0, 493.88, 440.0, 349.23];
+            const step = Math.max(0.18, (targetMs / 1000) / 4);
+            for (let i = 0; i < Math.ceil((targetMs / 1000) / step); i++) {
+              const osc = testAudioCtx.createOscillator();
+              const gain = testAudioCtx.createGain();
+              osc.type = 'triangle';
+              const f = freqs[(match.currentTurn.song.id + i) % freqs.length];
+              osc.frequency.setValueAtTime(f, now + i * step);
+              gain.gain.setValueAtTime(0.001, now + i * step);
+              gain.gain.exponentialRampToValueAtTime(0.09, now + i * step + 0.03);
+              gain.gain.exponentialRampToValueAtTime(0.001, Math.min(now + targetMs / 1000, now + (i + 1) * step));
+              osc.connect(gain);
+              gain.connect(testAudioCtx.destination);
+              osc.start(now + i * step);
+              osc.stop(Math.min(now + targetMs / 1000 + 0.02, now + (i + 1) * step + 0.02));
+            }
+          }
+        } catch (e) {}
+
+        ytClipElapsedMs = 0;
+        beginClipTimer(targetMs);
+        showToast('Modo teste: adicione a URL do YouTube na Base para tocar a música real.', 'info');
+      }
+
+      function rerollRandomPoint() {
+        if (!match || !match.currentTurn || ytClipPlaying) return;
+        const turn = match.currentTurn;
+        const dur = (ytPlayer && typeof ytPlayer.getDuration === 'function' ? Number(ytPlayer.getDuration()) || 0 : 0) || turn.videoDuration || 0;
+        if (dur > 0) {
+          turn.videoDuration = dur;
+          turn.randomStartSec = pickRandomStartSeconds(dur, match.durationSeconds, turn.randomStartSec);
+          saveMatch();
+          showToast('Novo trecho aleatório sorteado!', 'info');
+        } else {
+          turn.randomStartSec = null;
+          saveMatch();
+          showToast('Um novo ponto aleatório será sorteado ao tocar.', 'info');
+        }
+        render();
+      }
+
+      // ---------------------------------------------------------
+      // GAME LOGIC (5 RODADAS, SEM ANO, -2 POR ERRO, PULO EM CADEIA)
+      // ---------------------------------------------------------
+      function getAvailableSongs(usedIds, onlyWithYoutube) {
+        return songsDb.filter(s => {
+          if (usedIds.includes(s.id)) return false;
+          if (onlyWithYoutube && !extractYouTubeId(s.youtube_url)) return false;
+          return true;
+        });
+      }
+
+      function drawRandomSong(usedIds, onlyWithYoutube) {
+        const pool = getAvailableSongs(usedIds, onlyWithYoutube);
+        if (pool.length === 0) return null;
+        const idx = Math.floor(Math.random() * pool.length);
+        return { ...pool[idx] };
+      }
+
+      function startNewMatch() {
+        const cleanNames = setupDraft.players
+          .map(n => n.trim())
+          .filter(Boolean);
+        if (cleanNames.length < 2) {
+          showToast('Adicione pelo menos 2 jogadores para começar.', 'warn');
+          return;
+        }
+        const dur = setupDraft.useCustomDuration
+          ? Math.max(0.5, Math.min(30, Number(setupDraft.customDuration) || 2))
+          : Number(setupDraft.durationSeconds) || 3;
+
+        const needed = cleanNames.length * 5;
+        let onlyYt = setupDraft.onlyWithYoutube;
+        if (onlyYt && countSongsWithYoutube() < needed) {
+          showToast(`Você precisa de pelo menos ${needed} músicas com link do YouTube para filtrar só com URL (atualmente há ${countSongsWithYoutube()}).`, 'warn');
+          return;
+        }
+        if (songsDb.length < needed) {
+          showToast(`A base tem ${songsDb.length} músicas, mas ${cleanNames.length} jogadores × 5 rodadas precisam de ${needed}.`, 'error');
+          return;
+        }
+
+        const players = cleanNames.map((name, i) => ({
+          id: `p_${i + 1}`,
+          name,
+          score: 0,
+          turnsCompleted: 0,
+          stats: { artistOk: 0, titleOk: 0, singOk: 0, errors: 0, skips: 0 }
+        }));
+
+        const firstSong = drawRandomSong([], onlyYt);
+        match = {
+          id: `m_${Date.now()}`,
+          status: 'active',
+          totalRounds: 5,
+          durationSeconds: dur,
+          onlyWithYoutube: onlyYt,
+          players,
+          usedSongIds: firstSong ? [firstSong.id] : [],
+          round: 1,
+          ownerIndex: 0,
+          currentTurn: {
+            song: firstSong,
+            ownerIndex: 0,
+            responderIndex: 0,
+            skippedByIndices: [],
+            phase: 'listening', // 'listening' | 'validating' | 'confirming' | 'all_skipped'
+            hasPlayed: false,
+            videoDuration: 0,
+            randomStartSec: null,
+            // Manual validation states: null ('nao_respondeu') | 'correct' | 'incorrect'
+            validation: {
+              artist: null,
+              title: null,
+              sing: null
+            }
+          },
+          history: [] // Immutable confirmed records
+        };
+
+        saveMatch();
+        screen = 'game';
+        showHistory = false;
+        render();
+        prepareHiddenYouTubeForCurrentSong();
+      }
+
+      function computeValidationScore(val) {
+        // Artista: +1 correto / -2 incorreto
+        // Música: +1 correto / -2 incorreto
+        // Cantar: +2 correto / -2 incorreto
+        // Erro subtrai 2 pontos SEM anular pontos ganhos
+        let gained = 0;
+        let penalty = 0;
+        let errorCount = 0;
+
+        if (val.artist === 'correct') gained += 1;
+        else if (val.artist === 'incorrect') { penalty += 2; errorCount += 1; }
+
+        if (val.title === 'correct') gained += 1;
+        else if (val.title === 'incorrect') { penalty += 2; errorCount += 1; }
+
+        if (val.sing === 'correct') gained += 2;
+        else if (val.sing === 'incorrect') { penalty += 2; errorCount += 1; }
+
+        return {
+          gained,
+          penalty,
+          net: gained - penalty,
+          errorCount
+        };
+      }
+
+      function enterValidationPhase() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'listening') return;
+        stopAllAudio();
+        match.currentTurn.phase = 'validating';
+        saveMatch();
+        render();
+      }
+
+      function setValidationValue(field, value) {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'validating') return;
+        const cur = match.currentTurn.validation[field];
+        // Clicking active button toggles back to null (não respondeu = 0)
+        match.currentTurn.validation[field] = cur === value ? null : value;
+        saveMatch();
+        render();
+      }
+
+      function enterFinalConfirmPhase() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'validating') return;
+        match.currentTurn.phase = 'confirming';
+        saveMatch();
+        render();
+      }
+
+      function backToValidationPhase() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'confirming') return;
+        match.currentTurn.phase = 'validating';
+        saveMatch();
+        render();
+      }
+
+      function skipCurrentSong() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'listening') return;
+        stopAllAudio();
+        const turn = match.currentTurn;
+        const n = match.players.length;
+        const skipperIdx = turn.responderIndex;
+
+        if (!turn.skippedByIndices.includes(skipperIdx)) {
+          turn.skippedByIndices.push(skipperIdx);
+          match.players[skipperIdx].stats.skips += 1;
+        }
+
+        // Todos os jogadores pularam a mesma música -> todos perdem 2 pontos
+        if (turn.skippedByIndices.length >= n) {
+          turn.phase = 'all_skipped';
+          saveMatch();
+          render();
+          showToast('Todos os jogadores pularam! Todos perdem 2 pontos.', 'warn');
+          return;
+        }
+
+        // Passa a mesma música para o jogador seguinte decidir entre pular ou responder
+        turn.responderIndex = (skipperIdx + 1) % n;
+        turn.hasPlayed = false;
+        ytClipElapsedMs = 0;
+        saveMatch();
+        render();
+        showToast(`${match.players[skipperIdx].name} pulou! Agora é a vez de ${match.players[turn.responderIndex].name} decidir.`, 'info');
+      }
+
+      function confirmAllSkippedPenalty() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'all_skipped') return;
+        const turn = match.currentTurn;
+
+        match.players.forEach(p => {
+          p.score -= 2;
+        });
+        match.players[turn.ownerIndex].turnsCompleted += 1;
+
+        match.history.unshift({
+          id: `h_${Date.now()}`,
+          locked: true,
+          round: match.round,
+          type: 'all_skipped',
+          songTitle: turn.song.musica,
+          songArtist: turn.song.artista,
+          ownerName: match.players[turn.ownerIndex].name,
+          summary: 'Todos pularam (-2 pts para todos)'
+        });
+
+        advanceToNextTurnSlot();
+      }
+
+      function confirmFinalScoreLock() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'confirming') return;
+        const turn = match.currentTurn;
+        const responder = match.players[turn.responderIndex];
+        const owner = match.players[turn.ownerIndex];
+        const calc = computeValidationScore(turn.validation);
+
+        responder.score += calc.net;
+        if (turn.validation.artist === 'correct') responder.stats.artistOk += 1;
+        if (turn.validation.title === 'correct') responder.stats.titleOk += 1;
+        if (turn.validation.sing === 'correct') responder.stats.singOk += 1;
+        responder.stats.errors += calc.errorCount;
+        owner.turnsCompleted += 1;
+
+        match.history.unshift({
+          id: `h_${Date.now()}`,
+          locked: true,
+          round: match.round,
+          type: 'scored',
+          responderName: responder.name,
+          ownerName: owner.name,
+          passedFromSkip: turn.responderIndex !== turn.ownerIndex,
+          songTitle: turn.song.musica,
+          songArtist: turn.song.artista,
+          validation: { ...turn.validation },
+          gained: calc.gained,
+          penalty: calc.penalty,
+          net: calc.net,
+          newTotal: responder.score
+        });
+
+        showToast(`Pontuação confirmada e travada: ${responder.name} (${formatSigned(calc.net)} pts).`, 'success');
+        advanceToNextTurnSlot();
+      }
+
+      function advanceToNextTurnSlot() {
+        stopAllAudio();
+        const n = match.players.length;
+        let nextOwner = match.ownerIndex + 1;
+        let nextRound = match.round;
+
+        if (nextOwner >= n) {
+          nextOwner = 0;
+          nextRound += 1;
+        }
+
+        if (nextRound > match.totalRounds) {
+          match.status = 'finished';
+          match.currentTurn = null;
+          destroyHiddenPlayer();
+          saveMatch();
+          screen = 'finished';
+          render();
+          return;
+        }
+
+        const nextSong = drawRandomSong(match.usedSongIds, match.onlyWithYoutube);
+        if (!nextSong) {
+          match.status = 'finished';
+          match.currentTurn = null;
+          destroyHiddenPlayer();
+          saveMatch();
+          screen = 'finished';
+          showToast('Todas as músicas disponíveis já foram sorteadas!', 'info');
+          render();
+          return;
+        }
+
+        match.round = nextRound;
+        match.ownerIndex = nextOwner;
+        match.usedSongIds.push(nextSong.id);
+        match.currentTurn = {
+          song: nextSong,
+          ownerIndex: nextOwner,
+          responderIndex: nextOwner,
+          skippedByIndices: [],
+          phase: 'listening',
+          hasPlayed: false,
+          videoDuration: 0,
+          randomStartSec: null,
+          validation: { artist: null, title: null, sing: null }
+        };
+
+        saveMatch();
+        render();
+        prepareHiddenYouTubeForCurrentSong();
+      }
+
+      function replaceUnplayableSong() {
+        if (!match || !match.currentTurn || match.currentTurn.phase !== 'listening') return;
+        stopAllAudio();
+        const nextSong = drawRandomSong(match.usedSongIds, match.onlyWithYoutube);
+        if (!nextSong) {
+          showToast('Não há mais músicas não utilizadas na base.', 'warn');
+          return;
+        }
+        match.usedSongIds.push(nextSong.id);
+        match.currentTurn.song = nextSong;
+        match.currentTurn.hasPlayed = false;
+        match.currentTurn.videoDuration = 0;
+        match.currentTurn.randomStartSec = null;
+        ytErrorMsg = null;
+        ytClipElapsedMs = 0;
+        saveMatch();
+        render();
+        prepareHiddenYouTubeForCurrentSong();
+        showToast('Nova música sorteada sem penalidade.', 'info');
+      }
+
+      // ---------------------------------------------------------
+      // DATABASE IMPORT / EXPORT (CSV & JSON)
+      // ---------------------------------------------------------
+      function parseCsvDatabase(text) {
+        const clean = text.replace(/^\uFEFF/, '');
+        const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length < 2) return null;
+        const header = lines[0];
+        const delim = (header.match(/;/g) || []).length >= (header.match(/,/g) || []).length ? ';' : ',';
+        const cols = header.split(delim).map(c => c.trim().toLowerCase().replace(/^"|"$/g, ''));
+
+        const idxMusica = cols.findIndex(c => c === 'musica' || c === 'música' || c === 'title' || c === 'titulo');
+        const idxArtista = cols.findIndex(c => c === 'artista' || c === 'artist');
+        const idxUrl = cols.findIndex(c => c.includes('youtube') || c === 'url' || c === 'link');
+        const idxId = cols.findIndex(c => c === 'id' || c === 'numero' || c === 'número');
+
+        if (idxMusica === -1 || idxArtista === -1) return null;
+
+        const parsed = [];
+        for (let i = 1; i < lines.length; i++) {
+          const parts = lines[i].split(delim).map(v => v.trim().replace(/^"|"$/g, ''));
+          const musica = parts[idxMusica] || '';
+          const artista = parts[idxArtista] || '';
+          if (!musica || !artista) continue;
+          const youtube_url = idxUrl >= 0 ? (parts[idxUrl] || '') : '';
+          const idVal = idxId >= 0 ? (parseInt(parts[idxId], 10) || parsed.length + 1) : (parsed.length + 1);
+          parsed.push({ id: idVal, musica, artista, youtube_url });
+        }
+        return parsed.length > 0 ? parsed : null;
+      }
+
+      function handleDbFileImport(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const content = String(reader.result || '');
+          let imported = null;
+          if (file.name.toLowerCase().endsWith('.json')) {
+            try {
+              const arr = JSON.parse(content);
+              if (Array.isArray(arr)) {
+                imported = arr
+                  .filter(x => x && x.musica && x.artista)
+                  .map((x, idx) => ({
+                    id: Number(x.id) || idx + 1,
+                    musica: String(x.musica).trim(),
+                    artista: String(x.artista).trim(),
+                    youtube_url: String(x.youtube_url || x.url || '').trim()
+                  }));
+              }
+            } catch (e) {}
+          } else {
+            imported = parseCsvDatabase(content);
+          }
+
+          if (!imported || imported.length === 0) {
+            showToast('Arquivo inválido. Use CSV com colunas: id;musica;artista;youtube_url', 'error');
+            return;
+          }
+
+          songsDb = imported;
+          saveSongsDb();
+          showToast(`Base importada: ${songsDb.length} músicas (${countSongsWithYoutube()} com URL do YouTube).`, 'success');
+          renderDbModal();
+          render();
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      function resetDefaultSongsDb() {
+        songsDb = DEFAULT_SONGS.map(s => ({ ...s }));
+        saveSongsDb();
+        showToast('Base padrão (150 músicas) restaurada!', 'info');
+        renderDbModal();
+        render();
+      }
+
+      function exportCsvDatabase() {
+        const header = 'id;musica;artista;youtube_url';
+        const rows = songsDb.map(s => `${s.id};${String(s.musica).replace(/;/g, ',')};${String(s.artista).replace(/;/g, ',')};${s.youtube_url || ''}`);
+        const csvContent = '\uFEFF' + [header, ...rows].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tha-hits-base-musicas.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Base CSV baixada!', 'success');
+      }
+
+      function updateSongUrl(songId, newUrl) {
+        const song = songsDb.find(s => s.id === songId);
+        if (!song) return;
+        song.youtube_url = newUrl.trim();
+        saveSongsDb();
+        if (match && match.currentTurn && match.currentTurn.song && match.currentTurn.song.id === songId) {
+          match.currentTurn.song.youtube_url = song.youtube_url;
+          saveMatch();
+          prepareHiddenYouTubeForCurrentSong();
+        }
+        render();
+      }
+
+      // ---------------------------------------------------------
+      // MODAL: BASE DE MÚSICAS
+      // ---------------------------------------------------------
+      function openDbModal() {
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        root.classList.remove('hidden');
+        renderDbModal();
+      }
+
+      function closeModal() {
+        const root = document.getElementById('modal-root');
+        if (!root) return;
+        root.classList.add('hidden');
+        root.innerHTML = '';
+      }
+
+      function renderDbModal() {
+        const root = document.getElementById('modal-root');
+        if (!root || root.classList.contains('hidden')) return;
+
+        const q = dbSearchQuery.trim().toLowerCase();
+        const filtered = songsDb.filter(s =>
+          !q || s.musica.toLowerCase().includes(q) || s.artista.toLowerCase().includes(q) || String(s.id) === q
+        );
+        const ytCount = countSongsWithYoutube();
+
+        root.innerHTML = `
+          <div class="w-full max-w-lg max-h-[88vh] flex flex-col rounded-3xl bg-carbon border border-ivory/15 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-ivory/10 flex items-center justify-between bg-obsidian/60">
+              <div>
+                <h2 class="text-base font-black tracking-tight text-ivory">Base de Músicas</h2>
+                <p class="text-xs text-ivoryMuted mt-0.5">${songsDb.length} músicas · <span class="text-enamelBright font-bold">${ytCount} com URL do YouTube</span></p>
+              </div>
+              <button data-action="close-modal" class="w-9 h-9 rounded-xl bg-charcoal hover:bg-ivory/10 flex items-center justify-center text-ivoryMuted hover:text-ivory transition" aria-label="Fechar">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="p-4 border-b border-ivory/10 space-y-3 bg-carbon">
+              <div class="grid grid-cols-2 gap-2">
+                <label class="cursor-pointer min-h-[42px] px-3 py-2 rounded-xl enamel-sheen text-ivory font-bold text-xs flex items-center justify-center gap-2 transition hover:brightness-110">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Importar CSV / JSON</span>
+                  <input id="db-file-input" type="file" accept=".csv,.json,text/csv,application/json" class="hidden" />
+                </label>
+                <button data-action="export-db" class="min-h-[42px] px-3 py-2 rounded-xl bg-charcoal hover:bg-ivory/10 border border-ivory/15 text-ivory font-bold text-xs flex items-center justify-center gap-2 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Exportar CSV</span>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 text-[11px] text-ivoryMuted">
+                <span>Importar um CSV/JSON substitui a base atual no app.</span>
+                <button data-action="reset-default-db" class="text-enamelBright font-bold hover:underline shrink-0">Restaurar padrão</button>
+              </div>
+              <input
+                id="db-search-input"
+                type="text"
+                value="${escapeHtml(dbSearchQuery)}"
+                placeholder="Buscar por música ou artista..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian border border-ivory/15 text-sm text-ivory placeholder:text-ivoryDim focus:outline-none focus:border-enamel"
+              />
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-2.5">
+              ${filtered.slice(0, 60).map(s => {
+                const hasYt = Boolean(extractYouTubeId(s.youtube_url));
+                return `
+                  <div class="p-3 rounded-2xl bg-obsidian/80 border ${hasYt ? 'border-enamel/40' : 'border-ivory/10'} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <div class="text-sm font-bold text-ivory">${escapeHtml(s.musica)}</div>
+                        <div class="text-xs text-ivoryMuted">${escapeHtml(s.artista)}</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${hasYt ? 'bg-enamel/20 text-enamelBright border border-enamel/40' : 'bg-charcoal text-ivoryDim'}">
+                        ${hasYt ? 'YouTube OK' : 'Sem URL'}
+                      </span>
+                    </div>
+                    <input
+                      data-song-url-id="${s.id}"
+                      type="url"
+                      value="${escapeHtml(s.youtube_url || '')}"
+                      placeholder="Cole o link do YouTube (https://www.youtube.com/watch?v=...)"
+                      class="w-full px-3 py-2 rounded-lg bg-carbon border border-ivory/10 text-xs text-ivory placeholder:text-ivoryDim focus:outline-none focus:border-enamel"
+                    />
+                  </div>
+                `;
+              }).join('')}
+              ${filtered.length > 60 ? `<p class="text-center text-xs text-ivoryDim py-2">Mostrando 60 de ${filtered.length} músicas — use a busca para filtrar.</p>` : ''}
+            </div>
+          </div>
+        `;
+
+        if (window.lucide) window.lucide.createIcons();
+
+        const fileInput = document.getElementById('db-file-input');
+        if (fileInput) {
+          fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) handleDbFileImport(e.target.files[0]);
+          });
+        }
+        const searchInput = document.getElementById('db-search-input');
+        if (searchInput) {
+          searchInput.addEventListener('input', (e) => {
+            dbSearchQuery = e.target.value;
+            renderDbModal();
+            const restored = document.getElementById('db-search-input');
+            if (restored) {
+              restored.focus();
+              restored.setSelectionRange(restored.value.length, restored.value.length);
+            }
+          });
+        }
+        root.querySelectorAll('[data-song-url-id]').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const id = parseInt(e.target.dataset.songUrlId, 10);
+            updateSongUrl(id, e.target.value);
+            renderDbModal();
+          });
+        });
+      }
+
+      // ---------------------------------------------------------
+      // RENDERING VIEWS
+      // ---------------------------------------------------------
+      function renderBrandMark(size = 'md') {
+        const cls = size === 'lg' ? 'w-12 h-12 rounded-2xl' : 'w-9 h-9 rounded-xl';
+        return `
+          <div class="${cls} enamel-sheen enamel-glow flex items-center justify-center border border-ivory/25 shrink-0">
+            <i data-lucide="disc-3" class="${size === 'lg' ? 'w-6 h-6' : 'w-4 h-4'} text-ivory"></i>
+          </div>
+        `;
+      }
+
+      function renderSetupScreen() {
+        const ytCount = countSongsWithYoutube();
+        const presets = [
+          { label: '1s', sub: 'Flash', val: 1 },
+          { label: '3s', sub: 'Fácil', val: 3 },
+          { label: '5s', sub: 'Médio', val: 5 },
+          { label: '10s', sub: 'Difícil', val: 10 }
+        ];
+
+        return `
+          <header class="pt-2 pb-6 text-center space-y-3">
+            <div class="inline-flex items-center justify-center gap-3">
+              ${renderBrandMark('lg')}
+              <div class="text-left">
+                <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-ivory leading-none">
+                  <span class="text-enamelBright">Tha</span><span class="text-ivory">-hits</span>
+                </h1>
+                <p class="text-xs uppercase tracking-[0.22em] text-ivoryMuted mt-1 font-semibold">Desafio Musical Digital</p>
+              </div>
+            </div>
+            <p class="text-sm text-ivoryMuted max-w-sm mx-auto leading-relaxed">
+              Ouça poucos segundos sorteados de cada música, responda antes de revelar e dispute <strong>5 rodadas</strong>.
+            </p>
+          </header>
+
+          <main class="space-y-4 flex-1">
+            <!-- Database Status Card -->
+            <section class="card-surface rounded-3xl p-4 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-bold uppercase tracking-wider text-ivoryDim">Base de Músicas</div>
+                <div class="text-sm font-extrabold text-ivory mt-0.5">${songsDb.length} músicas cadastradas</div>
+                <div class="text-xs text-ivoryMuted mt-0.5">
+                  <span class="${ytCount > 0 ? 'text-enamelBright font-bold' : 'text-ivoryDim'}">${ytCount} com URL do YouTube</span>
+                </div>
+              </div>
+              <button data-action="open-db" class="px-3.5 py-2.5 rounded-xl bg-charcoal hover:bg-ivory/10 border border-ivory/15 text-xs font-bold text-ivory flex items-center gap-1.5 shrink-0 transition">
+                <i data-lucide="database" class="w-3.5 h-3.5 text-enamelBright"></i>
+                <span>Gerenciar Base</span>
+              </button>
+            </section>
+
+            <!-- Players Card -->
+            <section class="card-surface rounded-3xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-ivoryMuted">Jogadores (2 a 8)</h2>
+                <span class="text-xs font-bold text-enamelBright">5 músicas cada</span>
+              </div>
+              <div class="space-y-2">
+                ${setupDraft.players.map((name, idx) => `
+                  <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-charcoal border border-ivory/10 text-xs font-extrabold text-ivoryMuted flex items-center justify-center shrink-0">${idx + 1}</span>
+                    <input
+                      data-player-input="${idx}"
+                      type="text"
+                      value="${escapeHtml(name)}"
+                      placeholder="Nome do jogador"
+                      class="flex-1 px-3.5 py-2.5 rounded-xl bg-obsidian border border-ivory/15 text-sm font-semibold text-ivory placeholder:text-ivoryDim focus:outline-none focus:border-enamel"
+                    />
+                    ${setupDraft.players.length > 2 ? `
+                      <button data-action="remove-player" data-idx="${idx}" class="w-10 h-10 rounded-xl bg-charcoal hover:bg-enamel/20 border border-ivory/10 text-ivoryDim hover:text-enamelBright flex items-center justify-center transition" aria-label="Remover jogador">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                `).join('')}
+              </div>
+              ${setupDraft.players.length < 8 ? `
+                <button data-action="add-player" class="w-full py-2.5 rounded-xl bg-obsidian hover:bg-charcoal border border-dashed border-ivory/20 text-xs font-bold text-ivoryMuted hover:text-ivory flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5 text-enamelBright"></i>
+                  <span>Adicionar jogador</span>
+                </button>
+              ` : ''}
+            </section>
+
+            <!-- Clip Duration Card -->
+            <section class="card-surface rounded-3xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-ivoryMuted">Duração do trecho</h2>
+                <span class="text-[11px] text-ivoryDim">Início aleatório</span>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                ${presets.map(p => {
+                  const active = !setupDraft.useCustomDuration && setupDraft.durationSeconds === p.val;
+                  return `
+                    <button data-action="set-duration" data-val="${p.val}" class="py-2.5 px-2 rounded-xl border text-center transition ${active ? 'enamel-sheen border-ivory/30 text-ivory enamel-glow' : 'bg-obsidian border-ivory/12 text-ivoryMuted hover:border-ivory/30'}">
+                      <div class="text-sm font-black leading-none">${p.label}</div>
+                      <div class="text-[10px] mt-1 opacity-85 font-semibold">${p.sub}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <div class="flex items-center justify-between gap-3 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-ivoryMuted cursor-pointer">
+                  <input id="toggle-custom-dur" type="checkbox" ${setupDraft.useCustomDuration ? 'checked' : ''} class="accent-enamel w-4 h-4 rounded" />
+                  <span>Tempo personalizado (seg):</span>
+                </label>
+                <input
+                  id="input-custom-dur"
+                  type="number"
+                  min="0.5"
+                  max="30"
+                  step="0.5"
+                  value="${setupDraft.customDuration}"
+                  ${setupDraft.useCustomDuration ? '' : 'disabled'}
+                  class="w-20 px-2.5 py-1.5 rounded-lg bg-obsidian border border-ivory/15 text-sm font-bold text-center text-ivory disabled:opacity-35 focus:outline-none focus:border-enamel"
+                />
+              </div>
+
+              ${ytCount > 0 ? `
+                <label class="pt-2 border-t border-ivory/10 flex items-center justify-between gap-2 text-xs text-ivoryMuted cursor-pointer">
+                  <span>Sortear apenas músicas com URL do YouTube (${ytCount})</span>
+                  <input id="toggle-only-yt" type="checkbox" ${setupDraft.onlyWithYoutube ? 'checked' : ''} class="accent-enamel w-4 h-4 rounded" />
+                </label>
+              ` : ''}
+            </section>
+
+            <!-- Compact Scoring Reference -->
+            <section class="card-surface rounded-3xl p-4 space-y-2 text-xs">
+              <div class="font-extrabold uppercase tracking-wider text-ivoryDim">Pontuação rápida</div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2.5 rounded-xl bg-obsidian border border-ivory/10">
+                  <div class="font-black text-ivory text-sm">+1 pt</div>
+                  <div class="text-[11px] text-ivoryMuted mt-0.5">Artista</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-obsidian border border-ivory/10">
+                  <div class="font-black text-ivory text-sm">+1 pt</div>
+                  <div class="text-[11px] text-ivoryMuted mt-0.5">Música</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-obsidian border border-ivory/10">
+                  <div class="font-black text-ivory text-sm">+2 pts</div>
+                  <div class="text-[11px] text-ivoryMuted mt-0.5">Cantar</div>
+                </div>
+              </div>
+              <p class="text-[11px] text-ivoryMuted leading-relaxed pt-1">
+                <strong class="text-enamelBright">Erro = -2 pts</strong> sem anular pontos ganhos. Pular mantém sua pontuação e passa a música ao próximo; se <strong>todos pularem</strong>, todos perdem 2 pontos.
+              </p>
+            </section>
+
+            <button data-action="start-match" class="w-full min-h-[54px] rounded-2xl enamel-sheen enamel-glow text-ivory font-black text-base tracking-wide flex items-center justify-center gap-2 transition hover:brightness-110 active:scale-[0.99]">
+              <i data-lucide="play" class="w-5 h-5"></i>
+              <span>Iniciar Partida</span>
+            </button>
+          </main>
+        `;
+      }
+
+      function renderScoreboard(players, highlightIdx = -1) {
+        const sorted = players
+          .map((p, idx) => ({ ...p, originalIdx: idx }))
+          .sort((a, b) => b.score - a.score);
+
+        return `
+          <section class="card-surface rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-ivoryDim">Placar</h3>
+              <button data-action="toggle-history" class="text-[11px] font-bold text-enamelBright hover:underline">
+                ${showHistory ? 'Ocultar histórico' : `Histórico (${match.history.length})`}
+              </button>
+            </div>
+            <div class="space-y-1.5">
+              ${sorted.map((p, rank) => {
+                const isTurn = p.originalIdx === highlightIdx;
+                return `
+                  <div class="px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2 border ${isTurn ? 'bg-enamel/15 border-enamel/60' : 'bg-obsidian/80 border-ivory/8'}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="w-6 h-6 rounded-lg ${rank === 0 ? 'bg-ivory text-obsidian' : 'bg-charcoal text-ivoryMuted'} text-xs font-black flex items-center justify-center shrink-0">${rank + 1}</span>
+                      <div class="min-w-0">
+                        <div class="text-sm font-bold text-ivory truncate">${escapeHtml(p.name)} ${isTurn ? '<span class="text-[10px] font-extrabold text-enamelBright uppercase ml-1">Vez</span>' : ''}</div>
+                        <div class="text-[11px] text-ivoryDim">${p.turnsCompleted}/${match.totalRounds} rodadas</div>
+                      </div>
+                    </div>
+                    <div class="text-lg font-black tabular-nums ${p.score < 0 ? 'text-enamelBright' : 'text-ivory'}">
+                      ${p.score} <span class="text-[10px] font-bold text-ivoryDim">pts</span>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            ${showHistory ? renderImmutableHistory() : ''}
+          </section>
+        `;
+      }
+
+      function renderImmutableHistory() {
+        if (!match || match.history.length === 0) {
+          return `<div class="pt-2 text-xs text-ivoryDim text-center">Nenhum registro confirmado ainda.</div>`;
+        }
+        return `
+          <div class="pt-3 mt-2 border-t border-ivory/10 space-y-2 max-h-60 overflow-y-auto">
+            <div class="flex items-center gap-1.5 text-[11px] text-ivoryDim font-semibold">
+              <i data-lucide="lock" class="w-3 h-3 text-enamelBright"></i>
+              <span>Registros confirmados (definitivos)</span>
+            </div>
+            ${match.history.map(h => `
+              <div class="p-2.5 rounded-xl bg-obsidian border border-ivory/10 text-xs flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="font-bold text-ivory truncate">R${h.round} · ${escapeHtml(h.songTitle)}</div>
+                  <div class="text-[11px] text-ivoryMuted truncate">
+                    ${h.type === 'all_skipped'
+                      ? `${escapeHtml(h.songArtist)} · Todos pularam`
+                      : `${escapeHtml(h.responderName)} · ${escapeHtml(h.songArtist)}`}
+                  </div>
+                </div>
+                <span class="font-black tabular-nums shrink-0 ${h.type === 'all_skipped' || h.net < 0 ? 'text-enamelBright' : 'text-ivory'}">
+                  ${h.type === 'all_skipped' ? '-2 todos' : `${formatSigned(h.net)} pts`}
+                </span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      function renderGameScreen() {
+        const turn = match.currentTurn;
+        const responder = match.players[turn.responderIndex];
+        const owner = match.players[turn.ownerIndex];
+        const remainingSongs = getAvailableSongs(match.usedSongIds, match.onlyWithYoutube).length;
+        const isPassed = turn.skippedByIndices.length > 0;
+        const isLastToSkip = turn.skippedByIndices.length === match.players.length - 1;
+        const hasYt = Boolean(extractYouTubeId(turn.song ? turn.song.youtube_url : ''));
+        const targetMs = Math.max(250, Math.round(match.durationSeconds * 1000));
+        const pct = Math.min(100, (ytClipElapsedMs / targetMs) * 100);
+
+        let phaseContent = '';
+
+        if (turn.phase === 'listening') {
+          phaseContent = `
+            <div class="space-y-4">
+              <!-- Blind Audio Box (No YouTube player visible!) -->
+              <div class="p-5 rounded-3xl bg-obsidian border border-ivory/12 text-center space-y-4">
+                <div class="flex items-center justify-center gap-1.5 h-10">
+                  ${ytClipPlaying ? `
+                    <div class="w-1.5 h-8 rounded-full bg-enamelBright eq-bar"></div>
+                    <div class="w-1.5 h-8 rounded-full bg-ivory eq-bar"></div>
+                    <div class="w-1.5 h-8 rounded-full bg-enamelBright eq-bar"></div>
+                    <div class="w-1.5 h-8 rounded-full bg-ivory eq-bar"></div>
+                    <div class="w-1.5 h-8 rounded-full bg-enamelBright eq-bar"></div>
+                  ` : `
+                    <div class="w-12 h-12 rounded-2xl bg-charcoal border border-ivory/15 flex items-center justify-center">
+                      <i data-lucide="headphones" class="w-6 h-6 text-enamelBright"></i>
+                    </div>
+                  `}
+                </div>
+
+                <div class="space-y-1.5">
+                  <div class="w-full h-2 rounded-full bg-charcoal overflow-hidden">
+                    <div id="clip-progress-bar" class="h-full bg-gradient-to-r from-enamel to-ivory transition-all duration-75" style="width: ${pct}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px] text-ivoryDim font-semibold">
+                    <span>${hasYt ? 'Áudio oculto (YouTube)' : 'Sem URL do YouTube (modo teste)'}</span>
+                    <span id="clip-progress-text" class="tabular-nums text-ivoryMuted">${(Math.min(ytClipElapsedMs, targetMs) / 1000).toFixed(1)}s / ${match.durationSeconds}s</span>
+                  </div>
+                </div>
+
+                ${ytErrorMsg ? `
+                  <div class="p-3 rounded-xl bg-enamelDark/40 border border-enamel text-xs text-ivory space-y-2">
+                    <p>${escapeHtml(ytErrorMsg)}</p>
+                    <button data-action="replace-song" class="px-3 py-1.5 rounded-lg bg-ivory text-obsidian font-extrabold text-xs">Sortear outra música</button>
+                  </div>
+                ` : ''}
+
+                <button data-action="play-clip" ${ytClipPlaying ? 'disabled' : ''} class="w-full min-h-[54px] rounded-2xl enamel-sheen enamel-glow disabled:opacity-50 text-ivory font-black text-base flex items-center justify-center gap-2 transition hover:brightness-110 active:scale-[0.99]">
+                  <i data-lucide="${ytClipPlaying ? 'volume-2' : 'play'}" class="w-5 h-5"></i>
+                  <span>${ytClipPlaying ? 'Tocando trecho...' : (turn.hasPlayed ? `Ouvir novamente (${match.durationSeconds}s)` : `Tocar trecho (${match.durationSeconds}s)`)}</span>
+                </button>
+
+                ${hasYt ? `
+                  <button data-action="reroll-point" ${ytClipPlaying ? 'disabled' : ''} class="text-[11px] font-bold text-ivoryDim hover:text-ivory disabled:opacity-40 transition">
+                    Sortear outro ponto da música
+                  </button>
+                ` : `
+                  <div class="text-[11px] text-ivoryDim">
+                    Adicione os links do YouTube em <button data-action="open-db" class="text-enamelBright font-bold underline">Gerenciar Base</button> para tocar as faixas reais.
+                  </div>
+                `}
+              </div>
+
+              <p class="text-xs text-ivoryMuted text-center leading-relaxed px-2">
+                Responda em voz alta tudo o que quiser tentar (<strong>Artista</strong>, <strong>Música</strong> e/ou <strong>Cantar</strong>) antes de ver as respostas.
+              </p>
+
+              <!-- Primary Actions: Validate or Skip -->
+              <div class="space-y-2.5">
+                <button data-action="enter-validate" class="w-full min-h-[52px] rounded-2xl ivory-card font-black text-sm sm:text-base flex items-center justify-center gap-2 transition hover:brightness-95 active:scale-[0.99]">
+                  <i data-lucide="check-circle-2" class="w-5 h-5 text-enamel"></i>
+                  <span>Validar respostas</span>
+                </button>
+
+                <button data-action="skip-song" class="w-full min-h-[46px] rounded-2xl bg-charcoal hover:bg-ivory/10 border border-ivory/15 text-ivoryMuted hover:text-ivory font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                  <i data-lucide="skip-forward" class="w-4 h-4 text-enamelBright"></i>
+                  <span>${isLastToSkip ? 'Pular música (todos perdem 2 pts!)' : 'Pular música (passa ao próximo)'}</span>
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (turn.phase === 'validating') {
+          const val = turn.validation;
+          const calc = computeValidationScore(val);
+
+          const items = [
+            { key: 'artist', label: 'Nome do artista', gain: '+1', loss: '-2' },
+            { key: 'title', label: 'Nome da música', gain: '+1', loss: '-2' },
+            { key: 'sing', label: 'Cantar a continuação', gain: '+2', loss: '-2' }
+          ];
+
+          phaseContent = `
+            <div class="space-y-4">
+              <!-- Revealed Answers (NO answer for Cantar, NO release year) -->
+              <div class="ivory-card rounded-3xl p-5 text-center space-y-1.5 shadow-xl">
+                <div class="text-[10px] font-black uppercase tracking-[0.22em] text-enamel">Respostas da Música</div>
+                <div class="text-xl sm:text-2xl font-black text-obsidian leading-tight">${escapeHtml(turn.song.musica)}</div>
+                <div class="text-sm sm:text-base font-bold text-obsidian/75">${escapeHtml(turn.song.artista)}</div>
+              </div>
+
+              <!-- Manual Validation Controls -->
+              <div class="space-y-2.5">
+                <div class="text-xs font-extrabold uppercase tracking-wider text-ivoryDim">Validação manual (toque novamente para limpar)</div>
+                ${items.map(it => {
+                  const state = val[it.key];
+                  return `
+                    <div class="p-3.5 rounded-2xl bg-obsidian border border-ivory/12 space-y-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="text-sm font-extrabold text-ivory">${it.label}</span>
+                        <span class="text-[11px] font-bold ${state === 'correct' ? 'text-ivory' : state === 'incorrect' ? 'text-enamelBright' : 'text-ivoryDim'}">
+                          ${state === 'correct' ? `${it.gain} pt${it.gain === '+2' ? 's' : ''}` : state === 'incorrect' ? '-2 pts' : 'Não respondeu (0)'}
+                        </span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button data-action="set-val" data-field="${it.key}" data-val="correct" class="min-h-[44px] rounded-xl font-extrabold text-xs sm:text-sm border flex items-center justify-center gap-1.5 transition ${state === 'correct' ? 'bg-ivory text-obsidian border-ivory shadow-lg' : 'bg-charcoal text-ivoryMuted border-ivory/12 hover:border-ivory/40'}">
+                          <i data-lucide="check" class="w-4 h-4"></i>
+                          <span>Correto (${it.gain})</span>
+                        </button>
+                        <button data-action="set-val" data-field="${it.key}" data-val="incorrect" class="min-h-[44px] rounded-xl font-extrabold text-xs sm:text-sm border flex items-center justify-center gap-1.5 transition ${state === 'incorrect' ? 'enamel-sheen text-ivory border-ivory/30 enamel-glow' : 'bg-charcoal text-ivoryMuted border-ivory/12 hover:border-enamel/60'}">
+                          <i data-lucide="x" class="w-4 h-4"></i>
+                          <span>Incorreto (${it.loss})</span>
+                        </button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Live Computed Breakdown -->
+              <div class="p-3.5 rounded-2xl bg-charcoal/80 border border-ivory/12 flex items-center justify-between text-xs">
+                <div class="space-y-0.5">
+                  <div class="text-ivoryMuted">Ganhos: <strong class="text-ivory">+${calc.gained}</strong> · Erros: <strong class="text-enamelBright">-${calc.penalty}</strong></div>
+                  <div class="text-[11px] text-ivoryDim">Novo total de ${escapeHtml(responder.name)}: <strong class="text-ivory">${responder.score + calc.net} pts</strong></div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] uppercase font-bold text-ivoryDim">Rodada</div>
+                  <div class="text-xl font-black tabular-nums ${calc.net < 0 ? 'text-enamelBright' : 'text-ivory'}">${formatSigned(calc.net)}</div>
+                </div>
+              </div>
+
+              <button data-action="enter-confirm" class="w-full min-h-[52px] rounded-2xl enamel-sheen enamel-glow text-ivory font-black text-sm sm:text-base flex items-center justify-center gap-2 transition hover:brightness-110">
+                <i data-lucide="shield-check" class="w-5 h-5"></i>
+                <span>Revisar e confirmar pontuação</span>
+              </button>
+            </div>
+          `;
+        } else if (turn.phase === 'confirming') {
+          const val = turn.validation;
+          const calc = computeValidationScore(val);
+          const badge = (st, gain) => st === 'correct'
+            ? `<span class="px-2 py-0.5 rounded-md bg-ivory text-obsidian font-black text-[11px]">Correto (${gain})</span>`
+            : st === 'incorrect'
+              ? `<span class="px-2 py-0.5 rounded-md bg-enamel text-ivory font-black text-[11px]">Incorreto (-2)</span>`
+              : `<span class="px-2 py-0.5 rounded-md bg-charcoal text-ivoryDim font-bold text-[11px]">Não respondeu (0)</span>`;
+
+          phaseContent = `
+            <div class="space-y-4">
+              <div class="p-5 rounded-3xl bg-obsidian border border-enamel/50 space-y-4">
+                <div class="text-center space-y-1">
+                  <div class="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-widest text-enamelBright">
+                    <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                    <span>Confirmação Final</span>
+                  </div>
+                  <h3 class="text-lg font-black text-ivory">${escapeHtml(responder.name)}</h3>
+                  <p class="text-xs text-ivoryMuted">${escapeHtml(turn.song.musica)} — ${escapeHtml(turn.song.artista)}</p>
+                </div>
+
+                <div class="space-y-2 text-xs pt-2 border-t border-ivory/10">
+                  <div class="flex items-center justify-between">
+                    <span class="text-ivoryMuted">Nome do artista</span>
+                    ${badge(val.artist, '+1')}
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-ivoryMuted">Nome da música</span>
+                    ${badge(val.title, '+1')}
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-ivoryMuted">Cantar a continuação</span>
+                    ${badge(val.sing, '+2')}
+                  </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-charcoal border border-ivory/12 text-center space-y-1">
+                  <div class="text-xs text-ivoryMuted">Ganhos (+${calc.gained}) + Erros (-${calc.penalty})</div>
+                  <div class="text-3xl font-black tabular-nums ${calc.net < 0 ? 'text-enamelBright' : 'text-ivory'}">${formatSigned(calc.net)} pts</div>
+                  <div class="text-xs text-ivoryMuted">Placar final de ${escapeHtml(responder.name)}: <strong class="text-ivory">${responder.score + calc.net} pts</strong></div>
+                </div>
+
+                <p class="text-[11px] text-ivoryDim text-center">
+                  Após confirmar, este registro será travado e não poderá mais ser alterado.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <button data-action="back-validate" class="min-h-[50px] rounded-2xl bg-charcoal hover:bg-ivory/10 border border-ivory/15 text-ivory font-bold text-xs sm:text-sm transition">
+                  Voltar e ajustar
+                </button>
+                <button data-action="confirm-lock" class="min-h-[50px] rounded-2xl enamel-sheen enamel-glow text-ivory font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition hover:brightness-110">
+                  <i data-lucide="lock" class="w-4 h-4"></i>
+                  <span>Confirmar definitivo</span>
+                </button>
+              </div>
+            </div>
+          `;
+        } else if (turn.phase === 'all_skipped') {
+          phaseContent = `
+            <div class="space-y-4">
+              <div class="p-5 rounded-3xl bg-enamelDark/35 border border-enamel text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl enamel-sheen mx-auto flex items-center justify-center">
+                  <i data-lucide="alert-triangle" class="w-6 h-6 text-ivory"></i>
+                </div>
+                <div class="space-y-1">
+                  <h3 class="text-lg font-black text-ivory">Todos pularam!</h3>
+                  <p class="text-xs sm:text-sm text-ivoryMuted">
+                    Como nenhum jogador quis responder, <strong>todos perdem 2 pontos (-2 pts)</strong>.
+                  </p>
+                </div>
+                <div class="ivory-card rounded-2xl p-3.5">
+                  <div class="text-[10px] font-black uppercase tracking-widest text-enamel">A música era</div>
+                  <div class="text-base font-black text-obsidian mt-0.5">${escapeHtml(turn.song.musica)}</div>
+                  <div class="text-xs font-bold text-obsidian/75">${escapeHtml(turn.song.artista)}</div>
+                </div>
+              </div>
+
+              <button data-action="confirm-all-skipped" class="w-full min-h-[52px] rounded-2xl enamel-sheen enamel-glow text-ivory font-black text-sm sm:text-base flex items-center justify-center gap-2 transition hover:brightness-110">
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                <span>Aplicar -2 pts a todos e continuar</span>
+              </button>
+            </div>
+          `;
+        }
+
+        return `
+          <header class="flex items-center justify-between gap-2 pb-4">
+            <div class="flex items-center gap-2.5">
+              ${renderBrandMark('sm')}
+              <div>
+                <div class="text-base font-black leading-none text-ivory"><span class="text-enamelBright">Tha</span><span class="text-ivory">-hits</span></div>
+                <div class="text-[11px] font-semibold text-ivoryMuted mt-0.5">Rodada ${match.round} de ${match.totalRounds} · ${remainingSongs} rest.</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button data-action="open-db" class="w-9 h-9 rounded-xl bg-charcoal hover:bg-ivory/10 border border-ivory/12 flex items-center justify-center text-ivoryMuted hover:text-ivory transition" title="Base de músicas">
+                <i data-lucide="database" class="w-4 h-4"></i>
+              </button>
+              <button data-action="reset-to-setup" class="w-9 h-9 rounded-xl bg-charcoal hover:bg-enamel/20 border border-ivory/12 flex items-center justify-center text-ivoryMuted hover:text-enamelBright transition" title="Nova partida">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </header>
+
+          <main class="space-y-4 flex-1">
+            <section class="card-surface rounded-3xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[11px] font-extrabold uppercase tracking-wider text-enamelBright">
+                    ${isPassed ? 'Música passada por pulo' : `Vez de jogar · Rodada ${match.round}/5`}
+                  </div>
+                  <h2 class="text-xl sm:text-2xl font-black text-ivory leading-tight mt-0.5">${escapeHtml(responder.name)}</h2>
+                </div>
+                <div class="px-3 py-1.5 rounded-xl bg-obsidian border border-ivory/12 text-right">
+                  <div class="text-[10px] font-bold uppercase text-ivoryDim">Pontos</div>
+                  <div class="text-base font-black tabular-nums ${responder.score < 0 ? 'text-enamelBright' : 'text-ivory'}">${responder.score}</div>
+                </div>
+              </div>
+
+              ${isPassed ? `
+                <div class="px-3 py-2 rounded-xl bg-enamel/15 border border-enamel/40 text-xs text-ivory flex items-center gap-2">
+                  <i data-lucide="corner-down-right" class="w-4 h-4 text-enamelBright shrink-0"></i>
+                  <span>Pulada por <strong>${escapeHtml(turn.skippedByIndices.map(i => match.players[i].name).join(', '))}</strong> (música da rodada de ${escapeHtml(owner.name)}).</span>
+                </div>
+              ` : ''}
+
+              ${phaseContent}
+            </section>
+
+            ${renderScoreboard(match.players, turn.responderIndex)}
+          </main>
+        `;
+      }
+
+      function renderFinishedScreen() {
+        const sorted = [...match.players].sort((a, b) => b.score - a.score);
+        const topScore = sorted[0]?.score ?? 0;
+        const winners = sorted.filter(p => p.score === topScore);
+
+        return `
+          <header class="pt-4 pb-5 text-center space-y-3">
+            <div class="w-16 h-16 rounded-3xl enamel-sheen enamel-glow mx-auto flex items-center justify-center border border-ivory/30">
+              <i data-lucide="trophy" class="w-8 h-8 text-ivory"></i>
+            </div>
+            <div>
+              <div class="text-xs font-black uppercase tracking-[0.22em] text-enamelBright">Fim de Partida · Tha-hits</div>
+              <h1 class="text-2xl sm:text-3xl font-black text-ivory mt-1">
+                ${winners.length > 1 ? `Empate: ${escapeHtml(winners.map(w => w.name).join(' & '))}` : `${escapeHtml(winners[0].name)} venceu!`}
+              </h1>
+              <p class="text-sm text-ivoryMuted mt-1">${topScore} pontos ao final das 5 rodadas</p>
+            </div>
+          </header>
+
+          <main class="space-y-4 flex-1">
+            <section class="card-surface rounded-3xl p-4 sm:p-5 space-y-2.5">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-ivoryDim">Classificação Final</h2>
+              ${sorted.map((p, idx) => `
+                <div class="p-3.5 rounded-2xl border ${idx === 0 ? 'bg-enamel/15 border-enamel/60' : 'bg-obsidian border-ivory/10'} flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-sm font-black text-ivory">${idx + 1}º · ${escapeHtml(p.name)}</div>
+                    <div class="text-[11px] text-ivoryMuted mt-0.5">
+                      Artistas: ${p.stats.artistOk} · Músicas: ${p.stats.titleOk} · Cantou: ${p.stats.singOk} · Erros: ${p.stats.errors} · Pulos: ${p.stats.skips}
+                    </div>
+                  </div>
+                  <div class="text-xl font-black tabular-nums ${p.score < 0 ? 'text-enamelBright' : 'text-ivory'}">${p.score}</div>
+                </div>
+              `).join('')}
+            </section>
+
+            <section class="card-surface rounded-3xl p-4 space-y-2">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-ivoryDim">Histórico Definitivo</h2>
+              ${renderImmutableHistory()}
+            </section>
+
+            <button data-action="reset-to-setup" class="w-full min-h-[54px] rounded-2xl enamel-sheen enamel-glow text-ivory font-black text-base flex items-center justify-center gap-2 transition hover:brightness-110">
+              <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+              <span>Nova Partida</span>
+            </button>
+          </main>
+        `;
+      }
+
+      function render() {
+        const app = document.getElementById('app');
+        if (!app) return;
+
+        if (screen === 'game' && match && match.status === 'active' && match.currentTurn) {
+          app.innerHTML = renderGameScreen();
+        } else if (screen === 'finished' && match) {
+          app.innerHTML = renderFinishedScreen();
+        } else {
+          app.innerHTML = renderSetupScreen();
+        }
+
+        if (window.lucide) window.lucide.createIcons();
+        bindDynamicInputs();
+      }
+
+      function bindDynamicInputs() {
+        document.querySelectorAll('[data-player-input]').forEach(inp => {
+          inp.addEventListener('input', (e) => {
+            const idx = parseInt(e.target.dataset.playerInput, 10);
+            setupDraft.players[idx] = e.target.value;
+          });
+        });
+
+        const toggleCustom = document.getElementById('toggle-custom-dur');
+        if (toggleCustom) {
+          toggleCustom.addEventListener('change', (e) => {
+            setupDraft.useCustomDuration = e.target.checked;
+            render();
+          });
+        }
+
+        const inputCustom = document.getElementById('input-custom-dur');
+        if (inputCustom) {
+          inputCustom.addEventListener('input', (e) => {
+            setupDraft.customDuration = parseFloat(e.target.value) || 2;
+          });
+        }
+
+        const toggleYt = document.getElementById('toggle-only-yt');
+        if (toggleYt) {
+          toggleYt.addEventListener('change', (e) => {
+            setupDraft.onlyWithYoutube = e.target.checked;
+          });
+        }
+      }
+
+      // ---------------------------------------------------------
+      // GLOBAL CLICK DELEGATION
+      // ---------------------------------------------------------
+      document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+
+        switch (action) {
+          case 'open-db':
+            openDbModal();
+            break;
+          case 'close-modal':
+            closeModal();
+            break;
+          case 'export-db':
+            exportCsvDatabase();
+            break;
+          case 'reset-default-db':
+            resetDefaultSongsDb();
+            break;
+          case 'add-player':
+            if (setupDraft.players.length < 8) {
+              setupDraft.players.push(`Jogador ${setupDraft.players.length + 1}`);
+              render();
+            }
+            break;
+          case 'remove-player': {
+            const idx = parseInt(btn.dataset.idx, 10);
+            if (setupDraft.players.length > 2) {
+              setupDraft.players.splice(idx, 1);
+              render();
+            }
+            break;
+          }
+          case 'set-duration':
+            setupDraft.useCustomDuration = false;
+            setupDraft.durationSeconds = parseFloat(btn.dataset.val) || 3;
+            render();
+            break;
+          case 'start-match':
+            startNewMatch();
+            break;
+          case 'play-clip':
+            playCurrentClip();
+            break;
+          case 'reroll-point':
+            rerollRandomPoint();
+            break;
+          case 'replace-song':
+            replaceUnplayableSong();
+            break;
+          case 'enter-validate':
+            enterValidationPhase();
+            break;
+          case 'skip-song':
+            skipCurrentSong();
+            break;
+          case 'set-val':
+            setValidationValue(btn.dataset.field, btn.dataset.val);
+            break;
+          case 'enter-confirm':
+            enterFinalConfirmPhase();
+            break;
+          case 'back-validate':
+            backToValidationPhase();
+            break;
+          case 'confirm-lock':
+            confirmFinalScoreLock();
+            break;
+          case 'confirm-all-skipped':
+            confirmAllSkippedPenalty();
+            break;
+          case 'toggle-history':
+            showHistory = !showHistory;
+            render();
+            break;
+          case 'reset-to-setup':
+            destroyHiddenPlayer();
+            match = null;
+            saveMatch();
+            screen = 'setup';
+            render();
+            break;
+        }
+      });
+
+      // Boot
+      render();
+      if (screen === 'game' && match && match.currentTurn) {
+        prepareHiddenYouTubeForCurrentSong();
+      }
+    })();
+  </script>
+</body>
+</html>
